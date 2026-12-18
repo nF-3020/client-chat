@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router'
-import { Search, MessageCircle } from 'lucide-react'
+import { Search, MessageCircle, LogOut } from 'lucide-react'
 
 export function Avatar({ user, size = 'w-12' }) {
   const image = user.avatar?.[0]
@@ -25,7 +25,7 @@ export function Avatar({ user, size = 'w-12' }) {
   )
 }
 
-export default function Sidebar({ friends, loading, error }) {
+export default function Sidebar({ friends, loading, error, me, onLogout }) {
   const [search, setSearch] = useState('')
 
   const filtered = friends.filter((friend) =>
@@ -86,6 +86,20 @@ export default function Sidebar({ friends, loading, error }) {
           </li>
         ))}
       </ul>
+
+      {/* Hozirgi user */}
+      <div className="flex items-center gap-3 border-t border-base-300 p-3">
+        <Avatar user={me} size="w-10" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">
+            {me.name} {me.surname}
+          </p>
+          <p className="truncate text-sm opacity-60">Siz</p>
+        </div>
+        <button onClick={onLogout} className="btn btn-ghost btn-square btn-sm" title="Chiqish">
+          <LogOut size={18} />
+        </button>
+      </div>
     </div>
   )
 }

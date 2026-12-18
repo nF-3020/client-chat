@@ -1,5 +1,7 @@
 import { io } from 'socket.io-client'
+import { API_URL } from './api.js'
 
-const socket = io('http://localhost:5000')
+// autoConnect: false — user tanlangandan keyin userId bilan ulanamiz
+const socket = io(`${API_URL}/`, { autoConnect: false })
 
 export default socket

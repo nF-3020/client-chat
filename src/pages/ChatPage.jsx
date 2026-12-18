@@ -1,25 +1,30 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useOutletContext } from 'react-router'
 import { Send } from 'lucide-react'
 import { Avatar } from '../components/Sidebar.jsx'
 import socket from '../socket.js'
 
+const formatTime = (date) =>
+  new Date(date).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })
+
 export default function ChatPage() {
   const { id } = useParams()
-  const { friends } = useOutletContext()
+  const { friends, me, messages } = useOutletContext()
   const friend = friends.find((f) => f._id === id)
   const [text, setText] = useState('')
+  const bottomRef = useRef(null)
 
-  // Backenddan kelgan xabarlarni console'ga chiqarish
+  // faqat shu do'st bilan bo'lgan xabarlar
+  const chatMessages = messages.filter(
+    (m) =>
+      (m.sender === me._id && m.recipient === id) ||
+      (m.sender === id && m.recipient === me._id)
+  )
+
+  // yangi xabar kelganda pastga scroll
   useEffect(() => {
-    const onMessage = (data) => {
-      console.log('Yangi xabar keldi:', data)
-      // music
-    }
-
-    socket.on('message', onMessage)
-    return () => socket.off('message', onMessage)
-  }, [])
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [chatMessages.length])
 
   const sendMessage = (e) => {
     e.preventDefault()
@@ -56,7 +61,31 @@ export default function ChatPage() {
 
       {/* Xabarlar */}
       <div className="flex-1 overflow-y-auto p-4">
-        <p className="text-center opacity-50">Hozircha xabarlar yo'q</p>
+        {chatMessages.length === 0 && (
+          <p className="text-center opacity-50">Hozircha xabarlar yo'q</p>
+        )}
+
+        {chatMessages.map((message, index) => {
+          const isMine = message.sender === me._id
+          const author = isMine ? me : friend
+
+          return (
+            <div key={index} className={`chat ${isMine ? 'chat-end' : 'chat-start'}`}>
+              <div className="chat-image">
+                <Avatar user={author} size="w-10" />
+              </div>
+              <div className="chat-header">
+                {isMine ? 'Siz' : author.name}
+                <time className="text-xs opacity-50">{formatTime(message.timestamp)}</time>
+              </div>
+              <div className={`chat-bubble ${isMine ? 'chat-bubble-primary' : ''}`}>
+                {message.content}
+              </div>
+            </div>
+          )
+        })}
+
+        <div ref={bottomRef} />
       </div>
 
       {/* Input */}
