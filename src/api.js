@@ -1,5 +1,4 @@
-export const API_URL =
-  import.meta.env.VITE_API_URL || 'https://chat-telegram-production.up.railway.app'
+export const API_URL = import.meta.env.VITE_API_URL || 'https://chat-telegram-production.up.railway.app'
 
 async function request(path, options = {}) {
   const { headers, ...restOptions } = options
