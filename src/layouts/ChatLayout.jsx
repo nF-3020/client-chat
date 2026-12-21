@@ -1,20 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet } from 'react-router'
 import Sidebar from '../components/Sidebar.jsx'
-import { getAllUsers, getMessages } from '../api.js'
+import { getAllUsers } from '../api.js'
 import socket from '../socket.js'
-
-const messageKey = (m) =>
-  m._id || `${m.sender}|${m.recipient}|${m.content}|${new Date(m.timestamp).getTime()}`
-
-const mergeMessages = (base, extra) => {
-  const map = new Map()
-  for (const m of base) map.set(messageKey(m), m)
-  for (const m of extra) map.set(messageKey(m), m)
-  return [...map.values()].sort(
-    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-  )
-}
 
 export default function ChatLayout() {
   const [meId, setMeId] = useState(() => localStorage.getItem('meId'))
@@ -68,26 +56,16 @@ export default function ChatLayout() {
   // user tasdiqlangach socket'ni uning id'si bilan ulaymiz
   useEffect(() => {
     if (!me?._id) return
-    let cancelled = false
-
-    // sahifa yangilanganda eski xabarlarni bazadan yuklaymiz
-    getMessages(me._id)
-      .then((data) => {
-        if (cancelled) return
-        setMessages((prev) => mergeMessages(prev, data.messages || []))
-      })
-      .catch(() => {})
 
     socket.auth = { userId: me._id }
     socket.connect()
 
     const onMessage = (message) => {
-      setMessages((prev) => mergeMessages(prev, [message]))
+      setMessages((prev) => [...prev, message])
     }
 
     socket.on('message', onMessage)
     return () => {
-      cancelled = true
       socket.off('message', onMessage)
       socket.disconnect()
     }

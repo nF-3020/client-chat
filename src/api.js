@@ -27,8 +27,6 @@ async function request(path, options = {}) {
 
 export const getAllUsers = () => request('/users/getAll')
 
-export const getMessages = (userId) => request(`/users/messages/${userId}`)
-
 export const loginUser = (credentials) =>
   request('/users/login', {
     method: 'POST',
