@@ -21,10 +21,18 @@ export default function ChatPage() {
       (m.sender === id && m.recipient === me._id)
   )
 
-  // yangi xabar kelganda pastga scroll
+  // chat ochilganda darhol pastga, yangi xabar kelganda silliq pastga scroll
+  const firstScroll = useRef(true)
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [chatMessages.length])
+    firstScroll.current = true
+  }, [id])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({
+      behavior: firstScroll.current ? 'auto' : 'smooth',
+    })
+    firstScroll.current = false
+  }, [chatMessages.length, id])
 
   const sendMessage = (e) => {
     e.preventDefault()
