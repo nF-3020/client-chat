@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router'
-import { Search, MessageCircle, LogOut } from 'lucide-react'
+import { Search, MessageCircle, LogOut, ShieldCheck } from 'lucide-react'
 
 export function Avatar({ user, size = 'w-12' }) {
   const image = user.avatar?.[0]
@@ -96,6 +96,17 @@ export default function Sidebar({ friends, loading, error, me, onLogout }) {
           </p>
           <p className="truncate text-sm opacity-60">Siz</p>
         </div>
+        {['admin', 'owner'].includes(me.role) && (
+          <NavLink
+            to="/admin"
+            className={({ isActive }) =>
+              `btn btn-square btn-sm ${isActive ? 'btn-primary' : 'btn-ghost'}`
+            }
+            title="Admin panel"
+          >
+            <ShieldCheck size={18} />
+          </NavLink>
+        )}
         <button onClick={onLogout} className="btn btn-ghost btn-square btn-sm" title="Chiqish">
           <LogOut size={18} />
         </button>

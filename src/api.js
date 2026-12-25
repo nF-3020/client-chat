@@ -27,6 +27,26 @@ async function request(path, options = {}) {
 
 export const getAllUsers = () => request('/users/getAll')
 
+// Admin so'rovlari — server admin'ni 'x-user-id' orqali tekshiradi
+const adminRequest = (path, options = {}) =>
+  request(`/admin${path}`, {
+    ...options,
+    headers: { 'x-user-id': localStorage.getItem('meId') || '' },
+  })
+
+export const getAdminStats = () => adminRequest('/stats')
+
+export const getAdminUsers = () => adminRequest('/users')
+
+export const setUserRole = (userId, role) =>
+  adminRequest(`/users/${userId}/role`, {
+    method: 'PATCH',
+    body: JSON.stringify({ role }),
+  })
+
+export const deleteUser = (userId) =>
+  adminRequest(`/users/${userId}`, { method: 'DELETE' })
+
 export const loginUser = (credentials) =>
   request('/users/login', {
     method: 'POST',

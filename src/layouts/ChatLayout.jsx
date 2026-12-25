@@ -57,16 +57,45 @@ export default function ChatLayout() {
   useEffect(() => {
     if (!me?._id) return
 
+    // server xabarni hammaga yuboradi — faqat menga tegishlilarini olamiz
+    const isMine = (m) =>
+      m?._id && (m.sender === me._id || m.recipient === me._id)
+
+    // bir xil xabar ikki marta qo'shilmasligi uchun _id bo'yicha tekshiramiz
+    const addMessages = (prev, incoming) => {
+      const ids = new Set(prev.map((m) => m._id))
+      return [...prev, ...incoming.filter((m) => isMine(m) && !ids.has(m._id))].sort(
+        (a, b) => new Date(a.timestamp) - new Date(b.timestamp)
+      )
+    }
+
+    // ulanganda server MongoDB'dagi eski xabarlarni 'history' bilan yuboradi
+    const onHistory = (history) => {
+      setMessages((prev) => addMessages(prev, history || []))
+    }
+
+    // yangi xabar (server uni MongoDB'ga saqlab bo'lgach yuboradi)
+    const onMessage = (message) => {
+      setMessages((prev) => addMessages(prev, [message]))
+    }
+
+    // kimdir xabarni o'chirsa — ro'yxatdan olib tashlaymiz
+    const onMessageDeleted = ({ _id }) => {
+      setMessages((prev) => prev.filter((m) => m._id !== _id))
+    }
+
+    // listener'larni ulanishdan OLDIN qo'yamiz, aks holda 'history' o'tib ketishi mumkin
+    socket.on('history', onHistory)
+    socket.on('message', onMessage)
+    socket.on('message-deleted', onMessageDeleted)
+
     socket.auth = { userId: me._id }
     socket.connect()
 
-    const onMessage = (message) => {
-      setMessages((prev) => [...prev, message])
-    }
-
-    socket.on('message', onMessage)
     return () => {
+      socket.off('history', onHistory)
       socket.off('message', onMessage)
+      socket.off('message-deleted', onMessageDeleted)
       socket.disconnect()
     }
   }, [me?._id])
@@ -123,7 +152,9 @@ export default function ChatLayout() {
 
       {/* Outlet zona — qolgan 70% */}
       <main className="flex-1 min-w-0">
-        <Outlet context={{ friends, me, messages }} />
+        <Outlet
+          context={{ friends, me, messages, reloadUsers: () => setReloadKey((k) => k + 1) }}
+        />
       </main>
     </div>
   )
