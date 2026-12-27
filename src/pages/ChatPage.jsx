@@ -15,6 +15,7 @@ export default function ChatPage() {
   const { friends, me, messages } = useOutletContext()
   const friend = friends.find((f) => f._id === id)
   const [text, setText] = useState('')
+  const [error, setError] = useState('')
   const [profileOpen, setProfileOpen] = useState(false)
   const [menu, setMenu] = useState(null) // { x, y, message }
   const [toDelete, setToDelete] = useState(null)
@@ -49,12 +50,16 @@ export default function ChatPage() {
     e.preventDefault()
     if (!text.trim()) return
 
-    // sender, _id va vaqtni server o'zi qo'yadi
-    socket.emit('message', {
-      recipient: id,
-      content: text,
-    })
+    setError('')
     setText('')
+
+    // sender, _id va vaqtni server o'zi qo'yadi
+    socket.emit('message', { recipient: id, content: text }, (res) => {
+      if (res.ok) return
+      // saqlanmasa, matnni inputga qaytaramiz
+      setError('Xabar saqlanmadi')
+      setText((current) => current || text)
+    })
   }
 
   if (!friend) {
@@ -122,6 +127,7 @@ export default function ChatPage() {
           )
         })}
 
+        {error && <p className="text-center text-error">{error}</p>}
         <div ref={bottomRef} />
       </div>
 
