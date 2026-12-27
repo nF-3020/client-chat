@@ -1,36 +1,71 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useOutletContext } from 'react-router'
 import { Send } from 'lucide-react'
 import { Avatar } from '../components/Sidebar.jsx'
-import socket from '../socket.js'
+import socket, { API_URL } from '../socket.js'
 
 export default function ChatPage() {
   const { id } = useParams()
   const { friends } = useOutletContext()
   const friend = friends.find((f) => f._id === id)
+  const me = JSON.parse(localStorage.getItem('user'))
   const [text, setText] = useState('')
+  const [messages, setMessages] = useState([])
+  const [error, setError] = useState('')
+  const bottomRef = useRef(null)
 
-  // Backenddan kelgan xabarlarni console'ga chiqarish
+  // Chat ochilganda eski xabarlarni bazadan olish
+  useEffect(() => {
+    let active = true
+    setMessages([])
+    setError('')
+
+    fetch(`${API_URL}/messages/${me._id}/${id}`)
+      .then((res) => {
+        if (!res.ok) throw new Error('Server xatosi')
+        return res.json()
+      })
+      .then((data) => active && setMessages(data.messages))
+      .catch(() => active && setError('Xabarlarni yuklab bo\'lmadi'))
+
+    return () => {
+      active = false
+    }
+  }, [id, me._id])
+
+  // Yangi xabar shu suhbatga tegishli bo'lsa, ro'yxatga qo'shish
   useEffect(() => {
     const onMessage = (data) => {
-      console.log('Yangi xabar keldi:', data)
-      // music
+      const sentByMe = data.sender === me._id && data.recipient === id
+      const sentToMe = data.sender === id && data.recipient === me._id
+
+      if (sentByMe || sentToMe) {
+        setMessages((old) => [...old, data])
+      }
     }
 
     socket.on('message', onMessage)
     return () => socket.off('message', onMessage)
-  }, [])
+  }, [id, me._id])
+
+  // Oxirgi xabarga tushish
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView()
+  }, [messages])
 
   const sendMessage = (e) => {
     e.preventDefault()
-    if (!text.trim()) return
+    const content = text.trim()
+    if (!content) return
 
-    socket.emit('message', {
-      recipient: id,
-      content: text,
-      timestamp: new Date(),
-    })
+    setError('')
     setText('')
+    socket.emit('message', { sender: me._id, recipient: id, content }, (res) => {
+      if (!res.ok) {
+        setError('Xabar saqlanmadi')
+        setText(content)
+      }
+    })
   }
 
   if (!friend) {
@@ -56,7 +91,23 @@ export default function ChatPage() {
 
       {/* Xabarlar */}
       <div className="flex-1 overflow-y-auto p-4">
-        <p className="text-center opacity-50">Hozircha xabarlar yo'q</p>
+        {messages.length === 0 && !error && (
+          <p className="text-center opacity-50">Hozircha xabarlar yo'q</p>
+        )}
+
+        {messages.map((message) => {
+          const mine = message.sender === me._id
+          return (
+            <div key={message._id} className={`chat ${mine ? 'chat-end' : 'chat-start'}`}>
+              <div className={`chat-bubble break-words ${mine ? 'chat-bubble-primary' : ''}`}>
+                {message.content}
+              </div>
+            </div>
+          )
+        })}
+
+        {error && <p className="text-center text-error">{error}</p>}
+        <div ref={bottomRef} />
       </div>
 
       {/* Input */}
